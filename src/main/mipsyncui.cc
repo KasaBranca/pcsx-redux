@@ -116,7 +116,8 @@ void PCSX::MipsyncUI::publishFrame() {
     m_shm->displayW = static_cast<int16_t>(display.size.x());
     m_shm->displayH = static_cast<int16_t>(display.size.y());
     m_shm->is24Bit = display.info.depth == GPU::CtrlDisplayMode::CD_24BITS ? 1 : 0;
-    m_shm->displayEnabled = display.enabled ? 1 : 0;
+    // GPUSTAT bit 23 is the display-disable bit (Display::enabled is not kept up to date).
+    m_shm->displayEnabled = (gpu->readStatus() & (1 << 23)) ? 0 : 1;
     m_shm->paused = g_system->running() ? 0 : 1;
     std::atomic_thread_fence(std::memory_order_release);
     m_shm->frame = m_shm->frame + 1;  // even: complete
