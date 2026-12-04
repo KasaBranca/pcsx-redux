@@ -49,6 +49,7 @@
 #include "lua/luawrapper.h"
 #include "main/terminalui.h"
 #include "main/textui.h"
+#include "main/mipsyncui.h"
 #include "spu/interface.h"
 #include "support/binpath.h"
 #include "support/uvfile.h"
@@ -242,6 +243,7 @@ static PCSX::UI *createUI(const PCSX::CommandLine &args, std::vector<std::string
         if (!PCSX::TerminalUI::isTerminal()) return nullptr;
         return new PCSX::TerminalUI();
     }
+    if (args.has("mipsync-shm")) return new PCSX::MipsyncUI(args.value("mipsync-shm", ""));
     if (args.has("no-ui") || args.has("cli")) return new PCSX::TUI();
     return new PCSX::GUI(favorites);
 }

@@ -64,6 +64,8 @@ constexpr Option c_options[] = {
     {"noshaders", Kind::Switch, "Disable the output shaders."},
     {"noupdate", Kind::Switch, "Disable the update check."},
     {"shmdisplay", Kind::Switch, "Share the display and the pad input with a host application through shared memory."},
+    {"mipsync-shm", Kind::Value,
+     "Mipsync: run headless and stream the screen to the Mipsync editor through this shared memory object."},
     {"viewports", Kind::Switch, "Enable the multi-viewports support."},
     {"no-viewports", Kind::Switch, "Disable the multi-viewports support."},
     {"kiosk", Kind::Switch, "Enable kiosk mode."},

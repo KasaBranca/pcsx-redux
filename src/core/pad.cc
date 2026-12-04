@@ -73,6 +73,10 @@ class PadsImpl : public PCSX::Pads {
 
     void setLua(PCSX::Lua L) override;
 
+    void setHostOverrides(int pad, uint16_t overrides) override {
+        if (pad >= 1 && pad <= m_pads.size()) m_pads[pad - 1].m_data.overrides = overrides;
+    }
+
     bool isPadConnected(int pad) override {
         if (pad > m_pads.size()) {
             return false;

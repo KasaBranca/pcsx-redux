@@ -82,6 +82,9 @@ class Pads {
     virtual void setLua(PCSX::Lua L) = 0;
 
     virtual bool isPadConnected(int pad) = 0;
+    // Mipsync bridge: buttons forced from the host, active low like the
+    // pad protocol (bit clear = pressed). pad is 1-based.
+    virtual void setHostOverrides(int pad, uint16_t overrides) = 0;
 
     bool m_showCfg = false;
 
