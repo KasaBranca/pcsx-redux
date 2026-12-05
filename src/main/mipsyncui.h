@@ -25,7 +25,7 @@ namespace PCSX {
 // Emulator panel. Keep in sync with Mipsync src/editor/EmulatorBridge.h.
 struct MipsyncShm {
     static constexpr uint32_t Magic = 0x4e595350;  // "PSYN"
-    static constexpr uint32_t Version = 2;
+    static constexpr uint32_t Version = 3;
     static constexpr uint32_t VramOffset = 4096;
     static constexpr uint32_t VramBytes = 1024 * 512 * 2;
     static constexpr uint32_t TotalBytes = VramOffset + VramBytes;
@@ -47,6 +47,17 @@ struct MipsyncShm {
     // right and down are higher).
     volatile uint8_t padAnalog[2];
     volatile uint8_t padSticks[2][4];
+    uint8_t reserved1[2];
+    // Version 3, emulator -> host statistics. vsyncs counts emulated vertical
+    // blanks; gameFrames counts display flips (a new display start address),
+    // i.e. frames the game finished. last* are the GPU primitives received
+    // between the two most recent flips (quads count as two triangles).
+    volatile uint32_t vsyncs;
+    volatile uint32_t gameFrames;
+    volatile uint32_t lastTriangles;
+    volatile uint32_t lastSprites;
+    volatile uint32_t lastLines;
+    volatile uint8_t isPal, reserved2[3];
     enum Command : uint32_t { None = 0, SoftReset = 1, HardReset = 2, Pause = 3, Resume = 4, Quit = 5 };
 };
 
@@ -64,6 +75,7 @@ class MipsyncUI : public TUI {
 
     std::string m_name;
     MipsyncShm *m_shm = nullptr;
+    int m_lastStartX = -1, m_lastStartY = -1;
     uint32_t m_lastCommandSeq = 0;
 };
 

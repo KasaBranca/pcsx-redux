@@ -91,6 +91,12 @@ static constexpr int c_HorizDisplayRangeX1Shift = 12;
 
 class GPU {
   public:
+    // Mipsync: primitives received since the last display flip, for the
+    // editor's Emulator statistics.
+    struct DrawStats {
+        uint32_t triangles = 0, sprites = 0, lines = 0;
+    };
+    DrawStats m_drawStats;
     template <typename T, unsigned bits>
     static constexpr T signExtend(const T value) {
         struct {

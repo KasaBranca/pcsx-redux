@@ -127,6 +127,19 @@ void PCSX::MipsyncUI::publishFrame() {
     // GPUSTAT bit 23 is the display-disable bit (Display::enabled is not kept up to date).
     m_shm->displayEnabled = (gpu->readStatus() & (1 << 23)) ? 0 : 1;
     m_shm->paused = g_system->running() ? 0 : 1;
+    // A double-buffered game flips the display start once per finished frame.
+    m_shm->vsyncs = m_shm->vsyncs + 1;
+    m_shm->isPal = display.info.mode == GPU::CtrlDisplayMode::VM_PAL ? 1 : 0;
+    if (display.start.x() != m_lastStartX || display.start.y() != m_lastStartY) {
+        m_lastStartX = display.start.x();
+        m_lastStartY = display.start.y();
+        auto &stats = gpu->m_drawStats;
+        m_shm->lastTriangles = stats.triangles;
+        m_shm->lastSprites = stats.sprites;
+        m_shm->lastLines = stats.lines;
+        stats = {};
+        m_shm->gameFrames = m_shm->gameFrames + 1;
+    }
     std::atomic_thread_fence(std::memory_order_release);
     m_shm->frame = m_shm->frame + 1;  // even: complete
 }

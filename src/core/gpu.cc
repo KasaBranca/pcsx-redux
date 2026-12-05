@@ -101,6 +101,7 @@ void GPU::Poly<shading, shape, textured, blend, modulation>::processWrite(Buffer
     offset = m_gpu->m_lastOffset;
     m_gpu->m_defaultProcessor.setActive();
     m_gpu->m_logger->addNode(*this, origin, origvalue, length);
+    m_gpu->m_drawStats.triangles += shape == Shape::Quad ? 2 : 1;
     m_gpu->write0(this);
 }
 
@@ -161,6 +162,7 @@ void GPU::Line<shading, lineType, blend>::processWrite(Buffer & buf, Logged::Ori
     m_gpu->m_defaultProcessor.setActive();
     if ((colors.size() >= 2) && ((colors.size() == x.size()))) {
         m_gpu->m_logger->addNode(*this, origin, origvalue, length);
+        m_gpu->m_drawStats.lines += static_cast<uint32_t>(x.size() - 1);
         m_gpu->write0(this);
     } else {
         g_system->log(LogClass::GPU, "Got an invalid line command...\n");
@@ -229,6 +231,7 @@ void GPU::Rect<size, textured, blend, modulation>::processWrite(Buffer & buf, Lo
     offset = m_gpu->m_lastOffset;
     m_gpu->m_defaultProcessor.setActive();
     m_gpu->m_logger->addNode(*this, origin, origvalue, length);
+    m_gpu->m_drawStats.sprites++;
     m_gpu->write0(this);
 }
 // clang-format on
