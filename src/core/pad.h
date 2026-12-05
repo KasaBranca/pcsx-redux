@@ -82,9 +82,16 @@ class Pads {
     virtual void setLua(PCSX::Lua L) = 0;
 
     virtual bool isPadConnected(int pad) = 0;
-    // Mipsync bridge: buttons forced from the host, active low like the
-    // pad protocol (bit clear = pressed). pad is 1-based.
-    virtual void setHostOverrides(int pad, uint16_t overrides) = 0;
+    // Mipsync bridge: input from the host. overrides are active low like the
+    // pad protocol (bit clear = pressed). With analog set, the port holds a
+    // DualShock (whatever its settings say) whose sticks read lx..ry
+    // (0..255, 128 = centre, down/right = higher). pad is 1-based.
+    struct HostInput {
+        uint16_t overrides = 0xffff;
+        bool analog = false;
+        uint8_t lx = 0x80, ly = 0x80, rx = 0x80, ry = 0x80;
+    };
+    virtual void setHostInput(int pad, const HostInput &input) = 0;
 
     bool m_showCfg = false;
 

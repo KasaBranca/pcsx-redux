@@ -74,8 +74,16 @@ void PCSX::MipsyncUI::update(bool vsync) {
 
 void PCSX::MipsyncUI::pollHost() {
     // Pads are active low; overrides clear the bits of pressed buttons.
-    g_emulator->m_pads->setHostOverrides(1, static_cast<uint16_t>(~m_shm->pad1Pressed));
-    g_emulator->m_pads->setHostOverrides(2, static_cast<uint16_t>(~m_shm->pad2Pressed));
+    for (int port = 0; port < 2; port++) {
+        Pads::HostInput input;
+        input.overrides = static_cast<uint16_t>(~(port ? m_shm->pad2Pressed : m_shm->pad1Pressed));
+        input.analog = m_shm->padAnalog[port] != 0;
+        input.lx = m_shm->padSticks[port][0];
+        input.ly = m_shm->padSticks[port][1];
+        input.rx = m_shm->padSticks[port][2];
+        input.ry = m_shm->padSticks[port][3];
+        g_emulator->m_pads->setHostInput(port + 1, input);
+    }
 
     const uint32_t seq = m_shm->commandSeq;
     if (seq == m_lastCommandSeq) return;

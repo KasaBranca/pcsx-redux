@@ -73,8 +73,13 @@ class PadsImpl : public PCSX::Pads {
 
     void setLua(PCSX::Lua L) override;
 
-    void setHostOverrides(int pad, uint16_t overrides) override {
-        if (pad >= 1 && pad <= m_pads.size()) m_pads[pad - 1].m_data.overrides = overrides;
+    void setHostInput(int pad, const HostInput &input) override {
+        if (pad < 1 || pad > m_pads.size()) return;
+        // A host that starts sending sticks presses the pad's ANALOG button,
+        // as a player would; the game can still change the mode afterwards.
+        if (input.analog && !m_hostInput[pad - 1].analog) m_pads[pad - 1].m_analogMode = true;
+        m_hostInput[pad - 1] = input;
+        m_pads[pad - 1].m_data.overrides = input.overrides;
     }
 
     bool isPadConnected(int pad) override {
@@ -258,6 +263,17 @@ class PadsImpl : public PCSX::Pads {
     };
 
     std::array<Pad, 2> m_pads;
+    std::array<HostInput, 2> m_hostInput;
+    // Mipsync bridge: the host's sticks replace what getButtons() read.
+    void applyHostSticks(int index) {
+        const HostInput &host = m_hostInput[index];
+        if (!host.analog) return;
+        auto &data = m_pads[index].m_data;
+        data.leftJoyX = host.lx;
+        data.leftJoyY = host.ly;
+        data.rightJoyX = host.rx;
+        data.rightJoyY = host.ry;
+    }
     unsigned m_selectedPadForConfig = 0;
 
     // A multitap, SCPH-1070. Slot A is the port's own pad, m_pads[port]; slots B to D are plain digital
@@ -1152,7 +1168,9 @@ bool PadsImpl::startPoll(Port port, uint8_t address, uint8_t& reply) {
     Pad& pad = m_pads[index];
     Multitap& tap = m_taps[index];
 
-    const int hostDevice = shmDisplay ? shmDisplay->hostDevice(index) : -1;
+    int hostDevice = shmDisplay ? shmDisplay->hostDevice(index) : -1;
+    // Mipsync bridge: a host with sticks plugs in a DualShock.
+    if (hostDevice < 0 && m_hostInput[index].analog) hostDevice = static_cast<int>(PadType::Analog);
     pad.m_activeType = hostDevice >= 0 ? static_cast<PadType>(hostDevice) : pad.m_type;
 
     // A device the host picks is plugged in, whatever the port's Connected setting says.
@@ -1163,6 +1181,7 @@ bool PadsImpl::startPoll(Port port, uint8_t address, uint8_t& reply) {
     if (!tap.present) {
         if (address != 1 || !connected) return false;
         pad.getButtons();
+        applyHostSticks(index);
         pad.m_data.hostButtons = shmDisplay ? shmDisplay->hostPad(index) : 0xffff;
         reply = pad.startPoll();
         return true;
@@ -1172,6 +1191,7 @@ bool PadsImpl::startPoll(Port port, uint8_t address, uint8_t& reply) {
     tap.connected[0] = connected;
     if (tap.connected[0]) {
         pad.getButtons();
+        applyHostSticks(index);
         pad.m_data.hostButtons = shmDisplay ? shmDisplay->hostPad(index) : 0xffff;
     }
     for (unsigned slot = 1; slot < 4; slot++) {

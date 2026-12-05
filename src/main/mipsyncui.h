@@ -25,7 +25,7 @@ namespace PCSX {
 // Emulator panel. Keep in sync with Mipsync src/editor/EmulatorBridge.h.
 struct MipsyncShm {
     static constexpr uint32_t Magic = 0x4e595350;  // "PSYN"
-    static constexpr uint32_t Version = 1;
+    static constexpr uint32_t Version = 2;
     static constexpr uint32_t VramOffset = 4096;
     static constexpr uint32_t VramBytes = 1024 * 512 * 2;
     static constexpr uint32_t TotalBytes = VramOffset + VramBytes;
@@ -42,6 +42,11 @@ struct MipsyncShm {
     volatile uint16_t pad2Pressed;
     volatile uint32_t commandSeq;  // bumped by the host for each command
     volatile uint32_t command;     // see Command
+    // Version 2: non-zero plugs a DualShock into the port, whose sticks read
+    // padSticks: left X, left Y, right X, right Y (0..255, 128 = centre,
+    // right and down are higher).
+    volatile uint8_t padAnalog[2];
+    volatile uint8_t padSticks[2][4];
     enum Command : uint32_t { None = 0, SoftReset = 1, HardReset = 2, Pause = 3, Resume = 4, Quit = 5 };
 };
 
