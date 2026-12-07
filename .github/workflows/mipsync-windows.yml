@@ -1,0 +1,58 @@
+# Mipsync: build the Windows emulator bundled with the Mipsync editor and
+# publish it as a release asset of this fork (tag mipsync-win-<short sha>).
+name: Mipsync Windows emulator
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Submodules
+        shell: bash
+        run: .github/scripts/update-submodules.sh
+      - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
+      - name: Restore
+        run: nuget restore vsprojects/pcsx-redux.sln
+      - name: Build
+        run: msbuild vsprojects/pcsx-redux.sln /m /p:Configuration=ReleaseWithClangCL /p:Platform=x64 /v:minimal
+      - name: Package
+        shell: pwsh
+        run: |
+          $bin = "vsprojects/x64/ReleaseWithClangCL"
+          $out = "mipsync-emulator-windows"
+          New-Item -ItemType Directory -Force "$out/emulator/fonts","$out/emulator/i18n","$out/emulator/resources","$out/tools" | Out-Null
+          Copy-Item "$bin/pcsx-redux.exe" "$out/emulator/pcsx-redux.main"
+          Copy-Item "$bin/pcsx-wrapper.exe" "$out/emulator/pcsx-redux.exe"
+          Copy-Item "$bin/*.dll" "$out/emulator/"
+          if (Test-Path "$bin/crashpad_handler.exe") { Copy-Item "$bin/crashpad_handler.exe" "$out/emulator/" }
+          foreach ($t in 'exe2elf','exe2iso','ps1-packer','psyq-obj-parser','authoring','modconv') {
+            if (Test-Path "$bin/$t.exe") { Copy-Item "$bin/$t.exe" "$out/tools/" }
+          }
+          Copy-Item third_party/noto/* "$out/emulator/fonts/"
+          Copy-Item i18n/*.po "$out/emulator/i18n/"
+          Copy-Item resources/*.lua,resources/*.ico "$out/emulator/resources/"
+          New-Item -ItemType File "$out/emulator/MIPSYNC_BRIDGE" | Out-Null
+          Copy-Item LICENSE "$out/LICENSE-PCSX-Redux.txt"
+          Copy-Item LICENSES.md "$out/LICENSES-PCSX-Redux-dependencies.md"
+          "PCSX-Redux (Mipsync fork) for Windows x64`nSource: https://github.com/$env:GITHUB_REPOSITORY branch mipsync`nCommit: $env:GITHUB_SHA`nUpstream: https://github.com/grumpycoders/pcsx-redux" | Set-Content "$out/BUILD.txt"
+          Compress-Archive -Path "$out/*" -DestinationPath "$out.zip"
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="mipsync-win-${GITHUB_SHA::9}"
+          gh release create "$tag" mipsync-emulator-windows.zip --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Mipsync Windows emulator ${GITHUB_SHA::9}" \
+            --notes "PCSX-Redux built from the mipsync branch for the Mipsync editor (GPL-2.0-or-later)." --prerelease
